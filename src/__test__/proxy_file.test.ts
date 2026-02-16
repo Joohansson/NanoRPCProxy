@@ -4,6 +4,7 @@ import {proxyLogSettings, readProxySettings} from "../proxy-settings";
 const expectedSettingsWithFile = [
     'PROXY SETTINGS:\n-----------',
     'Node url: http://[::1]:7076',
+    'Node headers:\n\nContent-Type : application/json\n',
     'Websocket url: ws://127.0.0.1:7078',
     'Http port: 9950',
     'Https port: 9951',
@@ -20,7 +21,6 @@ const expectedSettingsWithFile = [
     'Use bPoW: false',
     'Use work server: false',
     'Use work peers: false',
-    'Disabled watch_work for process: true',
     'Listen on http: true',
     'Listen on https: false',
     'Allowed commands:\n' +
@@ -34,7 +34,7 @@ const expectedSettingsWithFile = [
     '5 : account_representative\n' +
     '6 : account_weight\n' +
     '7 : accounts_frontiers\n' +
-    '8 : accounts_pending\n' +
+    '8 : accounts_receivable\n' +
     '9 : active_difficulty\n' +
     '10 : available_supply\n' +
     '11 : block_account\n' +
@@ -48,9 +48,9 @@ const expectedSettingsWithFile = [
     '19 : delegators_count\n' +
     '20 : frontiers\n' +
     '21 : key_create\n' +
-    '22 : pending\n' +
-    '23 : pending_exists\n' +
-    '24 : process\n' +
+    '22 : process\n' +
+    '23 : receivable\n' +
+    '24 : receivable_exists\n' +
     '25 : representatives\n' +
     '26 : representatives_online\n' +
     '27 : sign\n' +
@@ -73,10 +73,10 @@ const expectedSettingsWithFile = [
     'account_history : 500\n' +
     'accounts_frontiers : 500\n' +
     'accounts_balances : 500\n' +
-    'accounts_pending : 50\n' +
+    'accounts_receivable : 50\n' +
     'chain : 500\n' +
     'frontiers : 500\n' +
-    'pending : 500\n',
+    'receivable : 500\n',
     'Slow down settings:\n' +
     '\n' +
     'time_window : 600000\n' +

@@ -1,5 +1,8 @@
 {
   "node_url":               "http://[::1]:7076",
+  "node_headers":           {
+    "Content-Type": "application/json"
+  },
   "node_ws_url":            "ws://127.0.0.1:7078",
   "http_port":              9950,
   "https_port":             9951,
@@ -24,7 +27,6 @@
   "use_bpow":               false,
   "use_work_server":        false,
   "use_work_peers":         false,
-  "disable_watch_work":     true,
   "enable_prometheus_for_ips": [],
   "allowed_commands":       [
     "account_history",
@@ -35,7 +37,7 @@
     "account_representative",
     "account_weight",
     "accounts_frontiers",
-    "accounts_pending",
+    "accounts_receivable",
     "active_difficulty",
     "available_supply",
     "block_account",
@@ -49,9 +51,9 @@
     "delegators_count",
     "frontiers",
     "key_create",
-    "pending",
-    "pending_exists",
     "process",
+    "receivable",
+    "receivable_exists",
     "representatives",
     "representatives_online",
     "sign",
@@ -74,10 +76,10 @@
     "account_history":        500,
     "accounts_frontiers":     500,
     "accounts_balances":      500,
-    "accounts_pending":       50,
+    "accounts_receivable":    50,
     "chain":                  500,
     "frontiers":              500,
-    "pending":                500
+    "receivable":             500
   },
   "ip_blacklist":           [
     "8.8.8.8"

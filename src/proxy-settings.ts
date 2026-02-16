@@ -33,6 +33,8 @@ export interface DdosProtection {
 export default interface ProxySettings {
     // nano node RPC url (default for beta network is 'http://[::1]:55000')
     node_url: string;
+    // nano node RPC headers
+    node_headers?: Record<string, string> | undefined;
     // node websocket server (only used if activated with use_websocket)
     node_ws_url: string;
     // port to listen on for http (enabled default with use_http)
@@ -57,7 +59,7 @@ export default interface ProxySettings {
     use_http: boolean;
     // listen on https (inactive by default) (a valid cert and key file is needed via https_cert and https_key)
     use_https: boolean;
-    // if limiting number of response objects, like pending transactions, to a certain max amount set in limited_commands. Only supported for RPC actions that have a "count" key
+    // if limiting number of response objects, like receivable transactions, to a certain max amount set in limited_commands. Only supported for RPC actions that have a "count" key
     use_output_limiter: boolean;
     // if blocking access to IPs listed in ip_blacklist
     use_ip_blacklist: boolean;
@@ -100,8 +102,6 @@ export default interface ProxySettings {
     cors_whitelist: any[];
     // the log level to use (startup info is always logged): none=zero active logging, warning=only errors/warnings, info=both errors/warnings and info
     log_level: LogLevel;
-    // forcefully set watch_work=false for process calls (to block node from doing rework)
-    disable_watch_work: boolean;
     // IP addresses to enable prometheus for. Typically '127.0.0.1', or '::ffff:127.0.0.1' for IPv6
     enable_prometheus_for_ips: string[];
 }
@@ -121,6 +121,9 @@ function logObjectEntries(logger: (...data: any[]) => void, title: string, objec
 export function proxyLogSettings(logger: (...data: any[]) => void, settings: ProxySettings) {
     logger("PROXY SETTINGS:\n-----------")
     logger("Node url: " + settings.node_url)
+    if (settings.node_headers) {
+        logObjectEntries(logger, "Node headers:\n", settings.node_headers)
+    }
     logger("Websocket url: " + settings.node_ws_url)
     logger("Http port: " + String(settings.http_port))
     logger("Https port: " + String(settings.https_port))
@@ -143,7 +146,6 @@ export function proxyLogSettings(logger: (...data: any[]) => void, settings: Pro
     logger("Use bPoW: " + settings.use_bpow)
     logger("Use work server: " + settings.use_work_server)
     logger("Use work peers: " + settings.use_work_peers)
-    logger("Disabled watch_work for process: " + settings.disable_watch_work)
     logger("Listen on http: " + settings.use_http)
     logger("Listen on https: " + settings.use_https)
 
@@ -186,6 +188,7 @@ export function proxyLogSettings(logger: (...data: any[]) => void, settings: Pro
 export function readProxySettings(settingsPath: string): ProxySettings {
     const defaultSettings: ProxySettings = {
         node_url: "http://[::1]:7076",
+        node_headers: undefined,
         node_ws_url: "ws://127.0.0.1:7078",
         http_port: 9950,
         https_port: 9951,
@@ -221,7 +224,6 @@ export function readProxySettings(settingsPath: string): ProxySettings {
         websocket_max_accounts: 100,
         cors_whitelist: [],
         log_level: log_levels.none,
-        disable_watch_work: true,
         enable_prometheus_for_ips: [],
     }
     try {

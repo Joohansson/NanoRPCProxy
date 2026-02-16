@@ -31,7 +31,7 @@ Apart from increased security, NanoRPCProxy solves the scalability issue where a
 * Supports any RPC command for any remote client; like wallets, exchanges, apps, games, bots or public API
 * Supports websocket subscriptions for block confirmations; like account tracking (multiple accounts allowed) and public endpoint
 * Caching of certain request actions to lower the RPC burden
-* Limits the number of response objects, like the number of pending transactions
+* Limits the number of response objects, like the number of receivable transactions
 * Slows down IPs that doing requests above limit (Overridden by purchased tokens)
 * IP filter for max allowed requests per time window (Overridden by purchased tokens)
 * Extra DDOS protection layer (defaults to max 100 requests/ 10sec, also for purchased tokens)
@@ -46,11 +46,11 @@ Apart from increased security, NanoRPCProxy solves the scalability issue where a
 * Works with both beta and main Nano network
 * Support for both delegated PoW (dPoW) and BoomPoW (bPoW)
 * Multiple demo clients for developers
-* Available as docker container [https://hub.docker.com/r/nanojson/nanorpcproxy](https://hub.docker.com/r/nanojson/nanorpcproxy)
+* Available as docker container [https://gallery.ecr.aws/y4f6g9v9/nano-rpc-proxy](https://gallery.ecr.aws/y4f6g9v9/nano-rpc-proxy)
 * Built-in support for Prometheus data scraping that can be visualized with Grafana
 
 **Possible use cases**
-![NanoRPCProxy](https://github.com/Joohansson/NanoRPCProxy/raw/master/media/NanoRPCPRoxy.png)
+![nano-rpc-proxy](https://github.com/trustwallet/nano-rpc-proxy/raw/master/media/NanoRPCPRoxy.png)
 
 ## Index
 
@@ -160,21 +160,21 @@ It may happen that the settings files are expanded. In that case, you need to do
 ---
 ### Option3: With Docker
 
-The docker image is available publicly on **[nanojson/nanorpcproxy](https://hub.docker.com/r/nanojson/nanorpcproxy)** but if you want to build it yourself:
+The docker image is available publicly on [https://gallery.ecr.aws/y4f6g9v9/nano-rpc-proxy](https://gallery.ecr.aws/y4f6g9v9/nano-rpc-proxy) but if you want to build it yourself:
 
 Ensure that [Docker](https://docs.docker.com/get-docker/) is installed.
 
 In order to run the latest stable image with default (no) config:
 
-    $ docker run -it nanojson/nanorpcproxy:latest
+    $ docker run -it trustwallet/nano-rpc-proxy:latest
 
 You can also pull the master branch (:master) or previous release tags. To build and run from source:
 
-    $ docker build . -t nanorpcproxy
+    $ docker build . -t trustwallet/nano-rpc-proxy
 
-Then run it without the public "nanojson" registry
+Then run it without the public AWS Registry registry
 
-    $ docker run -it nanorpcproxy:latest
+    $ docker run -it trustwallet/nano-rpc-proxy:latest
 
 To run with configuration, first copy default settings:
 
@@ -186,15 +186,15 @@ To run with configuration, first copy default settings:
 To run the docker container with configuration you have to map the configuration files inside the container to `/root`.
 Here's an example mounting `settings.json` from the current work directory, to `/root/settings.json` in the container: 
 
-    $ docker run -it -p 9950:9950 -v $(pwd)/:/root nanojson/nanorpcproxy:latest
+    $ docker run -it -p 9950:9950 -v $(pwd)/:/root public.ecr.aws/y4f6g9v9/nano-rpc-proxy:latest
 
 The same goes for rest of the settings files. You can place them in a separate folder (settings) if you like and map that instead of the base folder.
 
-    $ docker run -it -p 9950:9950 -v $(pwd)/settings:/root nanojson/nanorpcproxy:latest
+    $ docker run -it -p 9950:9950 -v $(pwd)/settings:/root public.ecr.aws/y4f6g9v9/nano-rpc-proxy:latest
 
 Here is an example how to run it indefinitely in the background and restart on fail or machine boot (with the name rpcproxy):
 
-    $ docker run -d --restart unless-stopped --name rpcproxy -p 9950:9950 -v $(pwd)/:/root nanojson/nanorpcproxy:latest
+    $ docker run -d --restart unless-stopped --name rpcproxy -p 9950:9950 -v $(pwd)/:/root public.ecr.aws/y4f6g9v9/nano-rpc-proxy:latest
 
 There's also a `docker-compose.yml` file present. To run with docker compose,
 first copy files as above. Then run image with:
@@ -220,8 +220,8 @@ docker-compose.yml
           - "7075:7075"
         volumes:
           - "./nano_node:/root"
-      nanorpcproxy:
-        image: "nanojson/nanorpcproxy:latest"
+      nano-rpc-proxy:
+        image: "public.ecr.aws/y4f6g9v9/nano-rpc-proxy:latest"
         restart: "unless-stopped"
         ports:
           - "9950:9950"
@@ -252,7 +252,7 @@ Example of config-node.toml
 #### Upgrading docker
 To upgrade you need to first turn off running container ("docker stop xxx", or "docker-compose down"). Also remove the container if you want to keep the same name (label)
 
-* Normal container: docker pull nanojson/nanorpcproxy:latest
+* Normal container: docker pull public.ecr.aws/y4f6g9v9/nano-rpc-proxy:latest
 * Composer: docker-compose pull
 
 If you used docker compose to build from local source (nanorpcproxy:latest) you will have to rebuild:
@@ -266,6 +266,7 @@ If you used docker compose to build from local source (nanorpcproxy:latest) you 
 The proxy server is configured via the **settings.json** file found in the server folder
 
 * **node_url:** Nano node RPC url (default for main network is 'http://[::1]:7076' and for beta network 'http://[::1]:55000') [url]
+* **node_headers:** Nano node RPC headers, ( default `{ "Content-Type": "application/json" }`). Can be used to set remote node credentials via headers [dict]
 * **node_ws_url:** Nano node websocket url (default for main network is 'http://[::1]:7078' and for beta network 'http://[::1]:57000') [url]
 * **http_port:** Port to listen on for http (requires <use_http>) [number]
 * **https_port:** Port to listen on for https (requires <use_https>) [number]
@@ -277,7 +278,7 @@ The proxy server is configured via the **settings.json** file found in the serve
 * **use_cache:** If caching certain commands set in <cached_commands> [true/false]
 * **use_http:** Listen on http [true/false]
 * **use_https:** Listen on https (a valid cert and key file is needed via <https_cert> and <https_key>) [true/false]
-* **use_output_limiter:** If limiting number of response objects, like pending transactions, to a certain max amount set in <limited_commands>. Only valid for RPC actions that have a "count" key [true/false] [true/false]
+* **use_output_limiter:** If limiting number of response objects, like receivable transactions, to a certain max amount set in <limited_commands>. Only valid for RPC actions that have a "count" key [true/false] [true/false]
 * **use_ip_blacklist:** If always blocking certain IPs set in <ip_blacklist> [true/false]
 * **use_tokens** If activating the token system for purchase via Nano [true/false] (more information further down)
 * **use_websocket** If activating the websocket system [true/false] (more information further down)
@@ -287,13 +288,12 @@ The proxy server is configured via the **settings.json** file found in the serve
 * **use_bpow** If allow work_generate to be done by BoomPoW intead of local node. Work will consume 10 token points. If "difficulty" is not provided with the work_generate request the "default send difficulty" will be used. (The priority order is bpow > dpow > work server. If all three are set to false, it will use the node to generate work) (requires work_generate in allowed_commands and credentials to be set in pow_creds.json)
 * **use_work_server** If allow work_generate to be done by an external work server intead of local node. Work will consume 10 token points. If "difficulty" is not provided with the work_generate request the "default send difficulty" will be used. (The priority order is bpow > dpow > work server. If all three are set to false, it will use the node to generate work) (requires work_generate in allowed_commands and url to be set in pow_creds.json). [true/false]
 * **use_work_peers** If the node is used to generate work (dpow, bpow and work server all set to false) this will set the "use_peers" to true and let the node use its internally configured work peers [true/false]
-* **disable_watch_work** Forcefully set watch_work=false for process calls (to block node from doing rework). Deprecated since node v22. [true/false]
 * **https_cert:** File path for pub cert file (requires <use_https>) [absolute path string]
 * **https_key:** File path for private key file (requires <use_https>) [absolute path string]
 * **enable_prometheus_for_ips:** IP addresses to enable prometheus for. Typically ["127.0.0.1"] but can also be a combination of ipv4/ipv6 CIDR subnets like ["127.0.0.1", "::1/128", "172.16.0.0/12"] [comma separated list]
 * **allowed_commands:** A list of RPC actions to allow [list]
 * **cached_commands:** A list of commands [key] that will be cached for corresponding duration in seconds as [value]
-* **limited_commands:** A list of commands [key] to limit the output response for with max count as [value]. Also limits account arrays such as accounts_pending, which also limit the pending count per account as value*10.
+* **limited_commands:** A list of commands [key] to limit the output response for with max count as [value]. Also limits account arrays such as accounts_receivable, which also limit the receivable count per account as value*10.
 * **ip_blacklist:** A list of IPs to always block. Also supports CIDR like ["172.16.0.0/12"]. If calling from localhost you can test this with ["127.0.0.1"] (::ffff:127.0.0.1 for ipv6) [comma separated list]
 * **slow_down:** Contains the settings for slowing down requests. The rolling time slot is defined with <time_window> [ms]. When number of requests in that slot is exceeding <request_limit> it will start slowing down requests with increments of <delay_increment> [ms] with a maximum total delay defined in <max_delay> [ms]
 * **rate_limiter:** Contains the settings for the rate limiter. The rolling time slot is defined with <time_window> [ms]. When number of requests in that slot is exceeding <request_limit> it will block the IP until the time slot has passed. Then the IP can start requesting again. To permanently ban IPs they have to be manually added to <ip_blacklist> and activating <use_ip_blacklist>.
@@ -320,9 +320,9 @@ More info about the token system [in this section](#the-token-system)
 * **work_server** Source for calculating PoW. Can be a node (http://[::1]:7076) (with enable_control active) or a [work server](https://github.com/nanocurrency/nano-work-server) which can be run as "./nano-work-server --gpu 0:0 -l 127.0.0.1:7000" and then set work_server to http://127.0.0.1:7000. Also available pre-compiled [here](https://github.com/guilhermelawless/nano-dpow/tree/master/client). To use bpow or dpow, just point the server to itself such as http://127.0.0.1:9950/proxy (requires bpow/dpow to be configured and work_generate as allowed command)
 * **token_price**: Purchase price per token [Nano]
 * **payment_timeout**: Payment window before timeout and cancelled [seconds]
-* **pending_interval**: How often to check for deposit during the payment window (may be removed if websocket is implemented)
-* **pending_threshold**: Skip processing pending transactions below this raw amount
-* **pending_count**: The maximum number of pending transactions to process each time a new order comes in
+* **receivable_interval**: How often to check for deposit during the payment window (may be removed if websocket is implemented)
+* **receivable_threshold**: Skip processing receivable transactions below this raw amount
+* **receivable_count**: The maximum number of receivable transactions to process each time a new order comes in
 * **difficulty_multiplier**: The PoW multiplier from base difficulty
 * **payment_receive_account**: The account to send the incoming money
 * **min_token_amount**: The minimum amount of tokens to allow for purchase
@@ -511,7 +511,7 @@ See the js demo client for full example with error handling
 
 ---
 ### The Token System
-Only a certain amount of requests per time period is allowed and configured in the settings. Users who need more requests (however still affected by the "slow down rate limiter") can purchase tokens with Nano. The system requires the <use_tokens> to be active in **settings.json**. The system will also check orders older than 1h one time per hour and repair broken orders (by assigning tokens for any pending found), also removing unprocessed and empty orders older than one month.
+Only a certain amount of requests per time period is allowed and configured in the settings. Users who need more requests (however still affected by the "slow down rate limiter") can purchase tokens with Nano. The system requires the <use_tokens> to be active in **settings.json**. The system will also check orders older than 1h one time per hour and repair broken orders (by assigning tokens for any receivable found), also removing unprocessed and empty orders older than one month.
 
 ![Token System](https://github.com/Joohansson/NanoRPCProxy/raw/master/media/NanoRPCPRoxy_tokens.png)
 
@@ -617,7 +617,7 @@ Like with the RPC interface, NanoRPCProxy provides a websocket server with black
 The supported messages are shown below:
 
 **Subscribe to block confirmations**
-Just like the node you can subscribe to confirmed blocks on the network. However, one exception is you MUST specify a list of accounts. The maximum allowed number is defined in the settings parameter <websocket_max_accounts>. The account is tracked based on both "account" or "link_as_account" which means it can be used also to detect pending transactions (which would be subtype=send and the tracked account as "link_as_account").
+Just like the node you can subscribe to confirmed blocks on the network. However, one exception is you MUST specify a list of accounts. The maximum allowed number is defined in the settings parameter <websocket_max_accounts>. The account is tracked based on both "account" or "link_as_account" which means it can be used also to detect receivable transactions (which would be subtype=send and the tracked account as "link_as_account").
 
     {
         "action": "subscribe",
@@ -796,8 +796,8 @@ More info in the section about [docker](#option3-with-docker)
           - "7075:7075"
         volumes:
           - "./nano_node:/root"
-      nanorpcproxy:
-        image: "nanojson/nanorpcproxy:latest"
+      nano-rpc-proxy:
+        image: "public.ecr.aws/y4f6g9v9/nano-rpc-proxy:latest"
         restart: "unless-stopped"
         ports:
           - "9950:9950"
@@ -812,7 +812,7 @@ More info in the section about [docker](#option3-with-docker)
           - ./prom_data:/prometheus
           - ./prometheus.yml:/etc/prometheus/prometheus.yml
         depends_on:
-          - nanorpcproxy
+          - nano-rpc-proxy
         ports:
           - 9090:9090
 

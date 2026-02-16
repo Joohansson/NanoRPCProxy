@@ -157,9 +157,9 @@ async function checkOldOrders() {
   // Process all old orders
   //logThis("Checking old orders", log_levels.info)
   orders.forEach(async function(order) {
-    // Reset status in case the order was interrupted and set a small nano_amount to allow small pending to create tokens
+    // Reset status in case the order was interrupted and set a small nano_amount to allow small receivable to create tokens
     order_db.get('orders').find({priv_key: order.priv_key}).assign({order_waiting: false, processing: false, nano_amount: 0.000000001}).write()
-    await Tokens.repairOrder(order.address, order_db, settings.node_url)
+    await Tokens.repairOrder(order.address, order_db, settings.node_url, settings.node_headers)
 
     // Remove if order has been unprocessed with a timeout for 1 month
     if (order.tokens === 0 && order.order_time_left === 0 && order.hashes.length === 0 && order.timestamp < now - 3600*24*31) {
@@ -484,7 +484,7 @@ async function processTokensRequest(query: ProxyRPCRequest, req: Request, res: R
         token_key = query.token_key
       }
 
-      let payment_request = await Tokens.requestTokenPayment(token_amount, token_key, order_db, settings.node_url)
+      let payment_request = await Tokens.requestTokenPayment(token_amount, token_key, order_db, settings.node_url, settings.node_headers)
       return res.json(payment_request)
 
     // Verify order status
@@ -579,8 +579,8 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
     return res.status(500).json({ error: `Action ${query.action} not allowed`})
   }
   
-  // Block pending on specific account
-  if (query.action === 'pending' && query.account?.toLowerCase().replace('xrb_','nano_') === 'nano_1111111111111111111111111111111111111111111111111111hifc8npp') {
+  // Block receivable on specific account
+  if (['receivable','pending'].indexOf(query.action) && query.account?.toLowerCase().replace('xrb_','nano_') === 'nano_1111111111111111111111111111111111111111111111111111hifc8npp') {
     return res.status(403).json({error: 'Account not allowed'})
   }
 
@@ -667,13 +667,6 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
     }
   }
 
-  // Force no watch_work (don't want the node to perform pow). Deprecated in node v22 but keep this code for now.
-  if (settings.disable_watch_work) {
-    if (query.action === 'process') {
-      query.watch_work = 'false'
-    }
-  }
-
   // Handle work generate via dpow and/or bpow
   if (query.action === 'work_generate' && (settings.use_dpow || settings.use_bpow || settings.use_work_server || settings.use_work_peers)) {
     if (query.hash) {
@@ -700,7 +693,7 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
         query.api_key = powSettings.bpow.key
 
         try {
-          let data: ProcessDataResponse = await Tools.postData(query, bpow_url, work_default_timeout*1000*2)
+          let data: ProcessDataResponse = await Tools.postData(query, bpow_url, undefined, work_default_timeout*1000*2)
           data.difficulty = query.difficulty
           data.multiplier = multiplierFromDifficulty(data.difficulty, work_threshold_default)
           if (tokens_left != null) {
@@ -735,7 +728,7 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
         query.api_key = powSettings.dpow.key
 
         try {
-          let data: ProcessDataResponse = await Tools.postData(query, dpow_url, work_default_timeout*1000*2)
+          let data: ProcessDataResponse = await Tools.postData(query, dpow_url, undefined, work_default_timeout*1000*2)
           data.difficulty = query.difficulty
           data.multiplier = multiplierFromDifficulty(data.difficulty, work_threshold_default)
           if (tokens_left != null) {
@@ -767,7 +760,7 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
         logThis("Requesting work using work server with diff: " + query.difficulty, log_levels.info)
 
         try {
-          let data: ProcessDataResponse = await Tools.postData(query, powSettings.work_server.url+':'+powSettings.work_server.port, work_default_timeout*1000*2)
+          let data: ProcessDataResponse = await Tools.postData(query, powSettings.work_server.url+':'+powSettings.work_server.port, undefined, work_default_timeout*1000*2)
           data.difficulty = query.difficulty
           data.multiplier = multiplierFromDifficulty(data.difficulty, work_threshold_default)
           if (tokens_left != null) {
@@ -811,13 +804,13 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
     const value: number | undefined = userSettings.limited_commands[query.action]
     if (value !== undefined) {
       // Handle multi-account calls a bit different since it's an array of accounts
-      if (query.action === 'accounts_frontiers' || query.action === 'accounts_balances' || query.action === 'accounts_pending') {
+      if (query.action === 'accounts_frontiers' || query.action === 'accounts_balances' || query.action === 'accounts_receivable' || query.action === 'accounts_pending') {
         if (query.accounts?.length > value) {
           query.accounts = query.accounts.slice(0, value)
           logThis("Query accounts was limited to " + value.toString(), log_levels.info)
         }
-        // also limit count for accounts_pending
-        if (query.action === 'accounts_pending') {
+        // also limit count for accounts_receivable (and its deprecated name)
+        if (query.action === 'accounts_receivable' || query.action === 'accounts_pending') {
           if (query.count > value * 10 || !(query.count)) {
             query.count = value * 10
             logThis("Response count was limited to " + (value * 10).toString(), log_levels.info)
@@ -837,7 +830,7 @@ async function processRequest(query: ProxyRPCRequest, req: Request, res: Respons
   // Send the request to the Nano node and return the response
   let endNodeTimer: MaybeTimedCall = promClient?.timeNodeRpc(query.action)
   try {
-    let data: ProcessDataResponse = await Tools.postData(query, settings.node_url, API_TIMEOUT)
+    let data: ProcessDataResponse = await Tools.postData(query, settings.node_url, settings.node_headers, API_TIMEOUT)
     // Save cache if applicable
     if (settings.use_cache) {
       const value: number | undefined = userSettings.cached_commands[query.action]
